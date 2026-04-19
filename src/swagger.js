@@ -10,12 +10,8 @@ const options = {
     },
     servers: [
       {
-        url: 'https://onrender.com',
-        description: 'Serveur de Production (Render)',
-      },
-      {
         url: 'http://localhost:3000',
-        description: 'Serveur de développement local',
+        description: 'Serveur de développement',
       },
     ],
     components: {
@@ -68,8 +64,7 @@ const options = {
       },
     },
   },
-  // On pointe vers './routes/*.js' car votre app.js utilise require('./routes/...')
-  apis: ['./routes/*.js'], 
+  apis: ['./src/routes/*.js'],
 };
 
 const specs = swaggerJsdoc(options);
