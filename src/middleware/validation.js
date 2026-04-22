@@ -60,4 +60,80 @@ const reglesListe = [
   valider,
 ];
 
-module.exports = { reglesCréation, reglesListe, valider };
+// ── Règles pour un dépôt ou un retrait ──────────────────────
+const reglesMontant = [
+  body('montant')
+    .notEmpty().withMessage('Le montant est obligatoire')
+    .isFloat({ gt: 0 }).withMessage('Le montant doit être un nombre strictement positif')
+    .toFloat(),
+
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 200 }).withMessage('La description ne doit pas dépasser 200 caractères'),
+
+  valider,
+];
+
+// ── Règles pour un virement ──────────────────────────────────
+const reglesVirement = [
+  body('montant')
+    .notEmpty().withMessage('Le montant est obligatoire')
+    .isFloat({ gt: 0 }).withMessage('Le montant doit être un nombre strictement positif')
+    .toFloat(),
+
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 200 }).withMessage('La description ne doit pas dépasser 200 caractères'),
+
+  // Virement interne : compteDestinationId
+  body('compteDestinationId')
+    .optional()
+    .isUUID().withMessage("L'ID du compte destination doit être un UUID valide"),
+
+  // Virement externe : banqueDestination.iban
+  body('banqueDestination.iban')
+    .optional()
+    .matches(/^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$/)
+    .withMessage("Format IBAN invalide (ex: FR7630006000011234567890189)"),
+
+  body('banqueDestination.nom')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 }).withMessage('Le nom de la banque doit avoir entre 2 et 100 caractères'),
+
+  body('banqueDestination.beneficiaire')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 }).withMessage('Le nom du bénéficiaire doit avoir entre 2 et 100 caractères'),
+
+  valider,
+];
+
+// ── Règles pour la liste des transactions ───────────────────
+const reglesListeTransactions = [
+  query('page')
+    .optional()
+    .isInt({ min: 1 }).withMessage('La page doit être un entier >= 1'),
+
+  query('limite')
+    .optional()
+    .isInt({ min: 1, max: 100 }).withMessage('La limite doit être entre 1 et 100'),
+
+  query('type')
+    .optional()
+    .isIn(['depot', 'retrait', 'virement_interne', 'virement_externe'])
+    .withMessage("Type invalide. Valeurs : depot, retrait, virement_interne, virement_externe"),
+
+  valider,
+];
+
+module.exports = {
+  reglesCréation,
+  reglesListe,
+  reglesMontant,
+  reglesVirement,
+  reglesListeTransactions,
+  valider,
+};

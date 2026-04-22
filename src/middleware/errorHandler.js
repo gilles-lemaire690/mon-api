@@ -2,11 +2,13 @@
 const gestionnaireErreurs = (err, req, res, next) => {
   console.error(`[ERREUR] ${err.message}`);
 
-  // Erreurs métier connues
   const erreursConnues = {
-    EMAIL_DEJA_UTILISE: { status: 409, message: 'Cet email est déjà utilisé' },
-    NON_AUTORISE:       { status: 401, message: 'Non autorisé' },
-    NON_TROUVE:         { status: 404, message: 'Ressource introuvable' },
+    EMAIL_DEJA_UTILISE:  { status: 409, message: 'Cet email est déjà utilisé' },
+    NON_AUTORISE:        { status: 401, message: 'Non autorisé' },
+    NON_TROUVE:          { status: 404, message: 'Ressource introuvable' },
+    SOLDE_INSUFFISANT:   { status: 422, message: 'Solde insuffisant pour cette opération' },   // ← NOUVEAU
+    MONTANT_INVALIDE:    { status: 400, message: 'Le montant doit être un nombre positif' },   // ← NOUVEAU
+    COMPTE_INACTIF:      { status: 403, message: 'Ce compte est désactivé' },                 // ← NOUVEAU
   };
 
   if (err.code && erreursConnues[err.code]) {
@@ -14,7 +16,6 @@ const gestionnaireErreurs = (err, req, res, next) => {
     return res.status(status).json({ succès: false, message });
   }
 
-  // Erreur JWT
   if (err.name === 'JsonWebTokenError') {
     return res.status(401).json({ succès: false, message: 'Token invalide' });
   }
@@ -22,7 +23,6 @@ const gestionnaireErreurs = (err, req, res, next) => {
     return res.status(401).json({ succès: false, message: 'Token expiré' });
   }
 
-  // Erreur générique (500)
   const estProd = process.env.NODE_ENV === 'production';
   res.status(500).json({
     succès: false,

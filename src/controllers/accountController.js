@@ -1,19 +1,13 @@
 const Account = require('../models/account');
 const jwt = require('jsonwebtoken');
 
-// ── Réponse standardisée ─────────────────────────────────────
 const répondre = (res, status, données) => res.status(status).json(données);
 
-// ─────────────────────────────────────────────────────────────
-// POST /api/comptes  →  Créer un compte
-// ─────────────────────────────────────────────────────────────
 const créerCompte = async (req, res, next) => {
   try {
     const { nom, email, motDePasse, role } = req.body;
-
     const compte = await Account.create({ nom, email, motDePasse, role });
 
-    // Générer un token JWT à la création
     const token = jwt.sign(
       { id: compte.id, email: compte.email, role: compte.role },
       process.env.JWT_SECRET,
@@ -30,9 +24,6 @@ const créerCompte = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// GET /api/comptes  →  Lister tous les comptes
-// ─────────────────────────────────────────────────────────────
 const listerComptes = async (req, res, next) => {
   try {
     const { page = 1, limite = 10, role, actif } = req.query;
@@ -54,9 +45,6 @@ const listerComptes = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// GET /api/comptes/:id  →  Obtenir un compte par son ID
-// ─────────────────────────────────────────────────────────────
 const obtenirCompte = async (req, res, next) => {
   try {
     const compte = await Account.trouverParId(req.params.id);
@@ -77,9 +65,6 @@ const obtenirCompte = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// GET /api/comptes/stats  →  Statistiques (bonus)
-// ─────────────────────────────────────────────────────────────
 const statsComptes = async (req, res, next) => {
   try {
     const stats = Account.stats();

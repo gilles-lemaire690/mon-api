@@ -8,7 +8,24 @@ const {
   statsComptes,
 } = require('../controllers/accountController');
 
-const { reglesCréation, reglesListe } = require('../middleware/validation');
+const {
+  effectuerDepot,
+  effectuerRetrait,
+  effectuerVirement,
+  listerTransactions,
+} = require('../controllers/transactionController');
+
+const {
+  reglesCréation,
+  reglesListe,
+  reglesMontant,
+  reglesVirement,
+  reglesListeTransactions,
+} = require('../middleware/validation');
+
+// ─────────────────────────────────────────────────────────────
+// COMPTES
+// ─────────────────────────────────────────────────────────────
 
 /**
  * @swagger
@@ -25,24 +42,8 @@ const { reglesCréation, reglesListe } = require('../middleware/validation');
  *     responses:
  *       201:
  *         description: Compte créé avec succès
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 succès:  { type: boolean, example: true }
- *                 message: { type: string, example: Compte créé avec succès }
- *                 données:
- *                   type: object
- *                   properties:
- *                     compte: { $ref: '#/components/schemas/CompteReponse' }
- *                     token:  { type: string, example: eyJhbGci... }
  *       400:
  *         description: Données invalides
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Erreur'
  *       409:
  *         description: Email déjà utilisé
  */
@@ -57,32 +58,19 @@ router.post('/', reglesCréation, créerCompte);
  *     parameters:
  *       - in: query
  *         name: page
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Numéro de page
+ *         schema: { type: integer, default: 1 }
  *       - in: query
  *         name: limite
- *         schema:
- *           type: integer
- *           default: 10
- *         description: Nombre de comptes par page (max 100)
+ *         schema: { type: integer, default: 10 }
  *       - in: query
  *         name: role
- *         schema:
- *           type: string
- *           enum: [user, admin]
- *         description: Filtrer par rôle
+ *         schema: { type: string, enum: [user, admin] }
  *       - in: query
  *         name: actif
- *         schema:
- *           type: boolean
- *         description: Filtrer par statut actif
+ *         schema: { type: boolean }
  *     responses:
  *       200:
- *         description: Liste des comptes récupérée avec succès
- *       400:
- *         description: Paramètres invalides
+ *         description: Liste récupérée avec succès
  */
 router.get('/', reglesListe, listerComptes);
 
@@ -94,22 +82,7 @@ router.get('/', reglesListe, listerComptes);
  *     tags: [Comptes]
  *     responses:
  *       200:
- *         description: Statistiques retournées avec succès
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 données:
- *                   type: object
- *                   properties:
- *                     stats:
- *                       type: object
- *                       properties:
- *                         total:    { type: integer, example: 10 }
- *                         actifs:   { type: integer, example: 8  }
- *                         admins:   { type: integer, example: 2  }
- *                         users:    { type: integer, example: 8  }
+ *         description: Statistiques retournées
  */
 router.get('/stats', statsComptes);
 
@@ -123,19 +96,131 @@ router.get('/stats', statsComptes);
  *       - in: path
  *         name: id
  *         required: true
- *         schema:
- *           type: string
- *         description: ID unique du compte
+ *         schema: { type: string }
  *     responses:
  *       200:
  *         description: Compte trouvé
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/CompteReponse'
  *       404:
  *         description: Compte introuvable
  */
 router.get('/:id', obtenirCompte);
+
+// ─────────────────────────────────────────────────────────────
+// TRANSACTIONS (dépôt, retrait, virement, historique)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * @swagger
+ * /api/comptes/{id}/depot:
+ *   post:
+ *     summary: Effectuer un dépôt sur un compte
+ *     tags: [Transactions]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: ID du compte à créditer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/MontantInput'
+ *     responses:
+ *       200:
+ *         description: Dépôt effectué avec succès
+ *       404:
+ *         description: Compte introuvable
+ */
+router.post('/:id/depot', reglesMontant, effectuerDepot);
+
+/**
+ * @swagger
+ * /api/comptes/{id}/retrait:
+ *   post:
+ *     summary: Effectuer un retrait sur un compte
+ *     tags: [Transactions]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: ID du compte à débiter
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/MontantInput'
+ *     responses:
+ *       200:
+ *         description: Retrait effectué avec succès
+ *       404:
+ *         description: Compte introuvable
+ *       422:
+ *         description: Solde insuffisant
+ */
+router.post('/:id/retrait', reglesMontant, effectuerRetrait);
+
+/**
+ * @swagger
+ * /api/comptes/{id}/virement:
+ *   post:
+ *     summary: Effectuer un virement interne ou vers une banque externe
+ *     tags: [Transactions]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: ID du compte source
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VirementInput'
+ *     responses:
+ *       200:
+ *         description: Virement effectué avec succès
+ *       400:
+ *         description: Données invalides
+ *       404:
+ *         description: Compte source ou destination introuvable
+ *       422:
+ *         description: Solde insuffisant
+ */
+router.post('/:id/virement', reglesVirement, effectuerVirement);
+
+/**
+ * @swagger
+ * /api/comptes/{id}/transactions:
+ *   get:
+ *     summary: Historique des transactions d'un compte
+ *     tags: [Transactions]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limite
+ *         schema: { type: integer, default: 10 }
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *           enum: [depot, retrait, virement_interne, virement_externe]
+ *     responses:
+ *       200:
+ *         description: Historique récupéré avec succès
+ *       404:
+ *         description: Compte introuvable
+ */
+router.get('/:id/transactions', reglesListeTransactions, listerTransactions);
 
 module.exports = router;
