@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mon API Bank - Interface transactionnelle</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">MB</span>
+          <div>
+            <strong>Mon API Bank</strong>
+            <span>Transactions</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Navigation principale">
+          <a class="nav-link is-active" href="#dashboard">Vue d'ensemble</a>
+          <a class="nav-link" href="#operations">Opérations</a>
+          <a class="nav-link" href="#comptes">Comptes</a>
+          <a class="nav-link" href="#historique">Historique</a>
+          <a class="nav-link" href="#api">API</a>
+        </nav>
+
+        <div class="api-state" id="apiState">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span>Connexion API</span>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar" id="dashboard">
+          <div>
+            <p class="eyebrow">Console bancaire</p>
+            <h1>Tableau de bord transactionnel</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="button button-secondary" id="refreshButton" type="button">
+              <span class="button-symbol" aria-hidden="true">↻</span>
+              Actualiser
+            </button>
+            <a class="button button-primary" href="/api-docs" target="_blank" rel="noreferrer">
+              <span class="button-symbol" aria-hidden="true">?</span>
+              Swagger
+            </a>
+          </div>
+        </header>
+
+        <section class="balance-band" aria-label="Synthèse du compte">
+          <div class="account-card-visual" aria-hidden="true">
+            <div class="card-chip"></div>
+            <div class="card-lines">
+              <span></span>
+              <span></span>
+            </div>
+            <strong>MON API BANK</strong>
+            <small>Compte courant</small>
+          </div>
+
+          <div class="balance-summary">
+            <label for="activeAccount">Compte actif</label>
+            <select id="activeAccount"></select>
+            <p class="balance-label">Solde disponible</p>
+            <strong class="balance-value" id="selectedBalance">0 XAF</strong>
+          </div>
+
+          <div class="balance-meta">
+            <span id="selectedEmail">Aucun compte</span>
+            <span id="selectedRole">Rôle indisponible</span>
+            <span id="selectedCreatedAt">Création indisponible</span>
+          </div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Indicateurs">
+          <article class="metric-tile">
+            <span>Total comptes</span>
+            <strong id="metricAccounts">0</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Comptes actifs</span>
+            <strong id="metricActive">0</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Administrateurs</span>
+            <strong id="metricAdmins">0</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Solde global</span>
+            <strong id="metricBalance">0 XAF</strong>
+          </article>
+        </section>
+
+        <div class="work-grid" id="operations">
+          <section class="panel operation-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Opérations</p>
+                <h2>Exécuter une transaction</h2>
+              </div>
+              <span class="status-pill" id="operationStatus">Prêt</span>
+            </div>
+
+            <div class="segmented" role="tablist" aria-label="Type d'opération">
+              <button class="segment is-active" type="button" data-mode="depot">Dépôt</button>
+              <button class="segment" type="button" data-mode="retrait">Retrait</button>
+              <button class="segment" type="button" data-mode="virement">Virement</button>
+            </div>
+
+            <form class="form-grid" id="operationForm">
+              <label class="field">
+                <span>Compte source</span>
+                <select id="sourceAccount" required></select>
+              </label>
+
+              <label class="field">
+                <span>Montant</span>
+                <input id="amount" type="number" min="0.01" step="0.01" placeholder="25000" required>
+              </label>
+
+              <label class="field field-wide">
+                <span>Description</span>
+                <input id="description" maxlength="200" placeholder="Libellé de la transaction">
+              </label>
+
+              <div class="transfer-fields field-wide" id="transferFields" hidden>
+                <div class="segmented segmented-compact" aria-label="Destination du virement">
+                  <button class="segment is-active" type="button" data-transfer-kind="interne">Interne</button>
+                  <button class="segment" type="button" data-transfer-kind="externe">Externe</button>
+                </div>
+
+                <label class="field" id="internalDestinationField">
+                  <span>Compte destination</span>
+                  <select id="destinationAccount"></select>
+                </label>
+
+                <div class="external-grid" id="externalDestinationFields" hidden>
+                  <label class="field">
+                    <span>Banque</span>
+                    <input id="bankName" placeholder="Banque partenaire">
+                  </label>
+                  <label class="field">
+                    <span>Code banque</span>
+                    <input id="bankCode" placeholder="PARTCMCX">
+                  </label>
+                  <label class="field">
+                    <span>IBAN</span>
+                    <input id="iban" placeholder="FR7630006000011234567890189">
+                  </label>
+                  <label class="field">
+                    <span>Bénéficiaire</span>
+                    <input id="beneficiary" placeholder="Nom du bénéficiaire">
+                  </label>
+                </div>
+              </div>
+
+              <button class="button button-primary field-wide" id="submitOperation" type="submit">
+                <span class="button-symbol" aria-hidden="true">→</span>
+                Exécuter
+              </button>
+            </form>
+          </section>
+
+          <aside class="panel risk-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Contrôle</p>
+                <h2>Risque opération</h2>
+              </div>
+              <strong id="riskLabel">Faible</strong>
+            </div>
+
+            <div class="risk-meter" aria-hidden="true">
+              <span id="riskBar"></span>
+            </div>
+
+            <dl class="risk-list">
+              <div>
+                <dt>Limite journalière</dt>
+                <dd>1 500 000 XAF</dd>
+              </div>
+              <div>
+                <dt>Validation</dt>
+                <dd id="riskValidation">Automatique</dd>
+              </div>
+              <div>
+                <dt>Référence</dt>
+                <dd id="operationReference">En attente</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+
+        <div class="two-column" id="comptes">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Ouverture</p>
+                <h2>Nouveau compte</h2>
+              </div>
+            </div>
+
+            <form class="form-grid" id="accountForm">
+              <label class="field">
+                <span>Nom complet</span>
+                <input id="accountName" required minlength="2" maxlength="50" placeholder="Jean Dupont">
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input id="accountEmail" required type="email" placeholder="jean@example.com">
+              </label>
+              <label class="field">
+                <span>Mot de passe</span>
+                <input id="accountPassword" required type="password" minlength="8" placeholder="MotDePasse1">
+              </label>
+              <label class="field">
+                <span>Rôle</span>
+                <select id="accountRole">
+                  <option value="user">Utilisateur</option>
+                  <option value="admin">Administrateur</option>
+                </select>
+              </label>
+              <button class="button button-primary field-wide" type="submit">
+                <span class="button-symbol" aria-hidden="true">+</span>
+                Créer le compte
+              </button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Portefeuille</p>
+                <h2>Comptes clients</h2>
+              </div>
+              <span class="status-pill" id="accountsCount">0 compte</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Rôle</th>
+                    <th>Solde</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="accountsTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel ledger-panel" id="historique">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Journal</p>
+              <h2>Historique des transactions</h2>
+            </div>
+            <span class="status-pill" id="transactionsCount">0 transaction</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Montant</th>
+                  <th>Statut</th>
+                  <th>Description</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel api-panel" id="api">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">API</p>
+              <h2>Routes utilisées</h2>
+            </div>
+          </div>
+
+          <div class="endpoint-grid">
+            <code>GET /api/comptes</code>
+            <code>POST /api/comptes</code>
+            <code>POST /api/comptes/:id/depot</code>
+            <code>POST /api/comptes/:id/retrait</code>
+            <code>POST /api/comptes/:id/virement</code>
+            <code>GET /api/comptes/:id/transactions</code>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+    <script src="app.js" defer></script>
+  </body>
+</html>

@@ -3,6 +3,7 @@ const swaggerSpecs = require('./swagger');
 
 require('dotenv').config();
 
+const path    = require('path');
 const express = require('express');
 const cors    = require('cors');
 const morgan  = require('morgan');
@@ -23,6 +24,7 @@ app.use(cors());                          // Autoriser les requêtes cross-origi
 app.use(express.json());                  // Parser le corps JSON
 app.use(express.urlencoded({ extended: true })); // Parser les formulaires
 app.use(morgan('dev'));     
+app.use('/interface', express.static(path.join(__dirname, '..', 'public')));
 // ── Documentation Swagger ──────────────────────────────────
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs));              // Logger les requêtes HTTP
 

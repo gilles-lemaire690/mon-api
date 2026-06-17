@@ -4,9 +4,17 @@
   "description": "",
   "main": "src/app.js",
   "scripts": {
+    "compile": "node scripts/check-syntax.js",
+    "build": "npm run compile",
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "test": "jest --verbose"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:system": "vitest run tests/system",
+    "test:coverage": "vitest run --coverage",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:system && npm run test:coverage"
   },
   "keywords": [],
   "author": "",
@@ -22,12 +30,14 @@
     "morgan": "^1.10.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^9.0.0"
+    "uuid": "^14.0.0"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.8",
     "jest": "^30.3.0",
     "nodemon": "^3.1.14",
-    "supertest": "^7.2.2"
+    "supertest": "^7.2.2",
+    "vitest": "^4.1.8"
   },
   "jest": {
     "testEnvironment": "node",
